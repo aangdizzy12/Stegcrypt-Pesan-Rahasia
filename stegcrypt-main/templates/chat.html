@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>StegCrypt — Steganography Chat</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    /* --- CSS VARIABLES & RESET --- */
+    :root {
+      --bg-app: #d1d7db;
+      --bg-chat: #efeae2; /* WA Default BG */
+      --sidebar-bg: #ffffff;
+      --header-bg: #f0f2f5;
+      --primary: #008069;
+      --accent: #00a884;
+      --incoming-msg: #ffffff;
+      --outgoing-msg: #d9fdd3;
+      --text-main: #111b21;
+      --text-muted: #667781;
+      --shadow: 0 4px 12px rgba(0,0,0,0.1);
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+    
+    body {
+      background-color: var(--bg-app);
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    /* --- LAYOUT UTAMA --- */
+    .app-container {
+      width: 100%;
+      max-width: 1200px;
+      height: 95vh;
+      display: flex;
+      background: #fff;
+      box-shadow: var(--shadow);
+      border-radius: 0;
+      overflow: hidden;
+    }
+
+    @media (min-width: 1000px) {
+      .app-container { height: 90vh; border-radius: var(--radius); }
+    }
+
+    /* --- SIDEBAR --- */
+    .sidebar {
+      width: 30%;
+      min-width: 300px;
+      background: var(--sidebar-bg);
+      border-right: 1px solid #e9edef;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sidebar-header {
+      padding: 16px;
+      background: var(--header-bg);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e9edef;
+    }
+
+    .logo-text { font-size: 1.2rem; font-weight: 600; color: var(--text-main); }
+    
+    .sidebar-content { padding: 16px; flex: 1; overflow-y: auto; }
+    
+    .contact-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      border-radius: 8px;
+      background: #f5f6f6;
+      cursor: default;
+    }
+
+    .avatar {
+      width: 45px; height: 45px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: white;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: bold;
+    }
+
+    .contact-info .name { font-weight: 600; color: var(--text-main); }
+    .contact-info .status { font-size: 0.8rem; color: var(--text-muted); }
+
+    .sidebar-actions {
+      margin-top: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .btn {
+      border: none; padding: 12px; border-radius: 6px;
+      font-weight: 500; cursor: pointer; transition: 0.2s;
+    }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: #006b58; }
+    .btn-secondary { background: #e9edef; color: var(--text-main); }
+    .btn-secondary:hover { background: #d1d7db; }
+
+    .guide { margin-top: auto; font-size: 0.8rem; color: var(--text-muted); line-height: 1.5; }
+
+    /* --- CHAT AREA --- */
+    .chat-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--bg-chat);
+      background-image: url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png'); /* Pattern WA */
+      opacity: 1;
+    }
+
+    .chat-header {
+      padding: 10px 16px;
+      background: var(--header-bg);
+      border-bottom: 1px solid #e9edef;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      height: 60px;
+    }
+
+    .chat-header .title { font-weight: 600; color: var(--text-main); }
+
+    /* --- MESSAGES --- */
+    .messages-wrapper {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .msg {
+      max-width: 70%;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 14.2px;
+      line-height: 19px;
+      position: relative;
+      box-shadow: 0 1px 0.5px rgba(0,0,0,0.13);
+      word-wrap: break-word;
+    }
+
+    .msg.bot {
+      align-self: flex-start;
+      background: var(--incoming-msg);
+      border-top-left-radius: 0;
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      background: var(--outgoing-msg);
+      border-top-right-radius: 0;
+    }
+
+    .msg-meta {
+      display: block;
+      margin-top: 4px;
+      font-size: 10px;
+      color: rgba(0,0,0,0.45);
+      text-align: right;
+    }
+
+    .download-link {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 8px 12px;
+      background: var(--primary);
+      color: #fff;
+      text-decoration: none;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .download-link:hover { background: #006b58; }
+
+    /* --- INPUT AREA --- */
+    .input-bar {
+      padding: 10px 16px;
+      background: var(--header-bg);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .attach-btn {
+      background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-muted);
+      padding: 4px;
+    }
+    .attach-btn:hover { color: var(--text-main); }
+
+    .text-input {
+      flex: 1;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid #fff;
+      background: #fff;
+      outline: none;
+      font-size: 15px;
+    }
+
+    .send-btn {
+      background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-muted);
+    }
+    .send-btn.active { color: var(--primary); }
+
+    /* --- MODAL --- */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 100;
+      display: none; align-items: center; justify-content: center;
+    }
+    
+    .modal {
+      background: #fff; width: 90%; max-width: 450px;
+      border-radius: 12px; padding: 24px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    }
+
+    .modal-title { font-size: 1.2rem; font-weight: 600; margin-bottom: 16px; color: var(--text-main); }
+    
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 6px; }
+    .form-control {
+      width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px;
+      font-size: 14px; outline: none;
+    }
+    .form-control:focus { border-color: var(--primary); }
+
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; }
+
+    /* --- RESPONSIVE --- */
+    @media (max-width: 768px) {
+      .sidebar { display: none; } /* Hide sidebar on mobile for simplicity */
+      .chat-header .title::before { content: "StegCrypt • "; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="logo-text">StegCrypt</div>
+      </div>
+      
+      <div class="sidebar-content">
+        <div class="contact-card">
+          <div class="avatar">Bot</div>
+          <div class="contact-info">
+            <div class="name">Pesan Rahasia</div>
+            <div class="status">System Online</div>
+          </div>
+        </div>
+
+        <div class="sidebar-actions">
+          <button class="btn btn-primary" id="sidebarAttachBtn">
+            📎 Attach (Encrypt/Decrypt)
+          </button>
+          <button class="btn btn-secondary" id="clearChatBtn">
+            🗑️ Clear Chat
+          </button>
+        </div>
+
+        <div class="guide">
+          <strong>Cara Penggunaan:</strong>
+          <ol style="padding-left: 20px; margin-top: 8px;">
+            <li>Klik tombol <strong>Attach</strong>.</li>
+            <li>Pilih mode (Encrypt untuk menyisipkan, Decrypt untuk membaca).</li>
+            <li>Upload gambar (PNG/JPG/WEBP/BMP).</li>
+            <li>Masukkan kunci rahasia.</li>
+          </ol>
+        </div>
+      </div>
+    </aside>
+
+    <main class="chat-area">
+      <div class="chat-header">
+        <div class="avatar" style="width:35px; height:35px; font-size:0.8rem;">Bot</div>
+        <div class="title">Pesan Rahasia Bot</div>
+      </div>
+
+      <div class="messages-wrapper" id="messages">
+        </div>
+
+      <div class="input-bar">
+        <button class="attach-btn" id="mainAttachBtn" title="Lampirkan Gambar">📎</button>
+        <input type="text" id="messageInput" class="text-input" placeholder="Ketik pesan..." />
+        <button class="send-btn" id="sendBtn">➤</button>
+      </div>
+    </main>
+  </div>
+
+  <div id="modalRoot" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-title">Proses Steganografi</div>
+      
+      <div class="form-group">
+        <label>Pilih Mode</label>
+        <select id="modeSelect" class="form-control">
+          <option value="encrypt">Encrypt (Sisipkan Pesan)</option>
+          <option value="decrypt">Decrypt (Baca Pesan)</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Upload Gambar (PNG, JPG, BMP, WEBP, TIFF)</label>
+        <input type="file" id="fileInput" class="form-control" accept=".png,.jpg,.jpeg,.bmp,.webp,.tiff" />
+      </div>
+
+      <div id="encryptFields">
+        <div class="form-group">
+          <label>Pesan Rahasia</label>
+          <textarea id="secretMsg" rows="3" class="form-control" placeholder="Tulis pesan yang ingin disembunyikan..."></textarea>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Kunci Enkripsi (Password)</label>
+        <input type="text" id="secretKey" class="form-control" placeholder="Kunci untuk mengamankan pesan" />
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="closeModalBtn">Batal</button>
+        <button class="btn btn-primary" id="processBtn">Proses</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // --- DOM ELEMENTS ---
+  const els = {
+    msgs: document.getElementById('messages'),
+    input: document.getElementById('messageInput'),
+    sendBtn: document.getElementById('sendBtn'),
+    attachBtns: [document.getElementById('mainAttachBtn'), document.getElementById('sidebarAttachBtn')],
+    clearBtn: document.getElementById('clearChatBtn'),
+    modal: document.getElementById('modalRoot'),
+    closeModal: document.getElementById('closeModalBtn'),
+    processBtn: document.getElementById('processBtn'),
+    modeSelect: document.getElementById('modeSelect'),
+    encryptFields: document.getElementById('encryptFields'),
+    fileInput: document.getElementById('fileInput'),
+    secretMsg: document.getElementById('secretMsg'),
+    secretKey: document.getElementById('secretKey')
+  };
+
+  // --- STATE & INIT ---
+  init();
+
+  function init() {
+    pushMessage("Halo! Saya adalah bot Steganografi. Gunakan tombol klip (📎) untuk menyisipkan atau membaca pesan rahasia dari gambar.", 'bot');
+    
+    // Event Listeners
+    els.sendBtn.addEventListener('click', handleTextSend);
+    els.input.addEventListener('keypress', (e) => { if(e.key === 'Enter') handleTextSend(); });
+    els.input.addEventListener('input', () => {
+      els.sendBtn.classList.toggle('active', els.input.value.trim().length > 0);
+    });
+
+    els.attachBtns.forEach(btn => btn.addEventListener('click', openModal));
+    els.closeModal.addEventListener('click', closeModal);
+    els.clearBtn.addEventListener('click', () => els.msgs.innerHTML = '');
+    els.modeSelect.addEventListener('change', toggleMode);
+    els.processBtn.addEventListener('click', handleProcess);
+    
+    // Close modal on click outside
+    els.modal.addEventListener('click', (e) => {
+      if(e.target === els.modal) closeModal();
+    });
+  }
+
+  // --- UI FUNCTIONS ---
+  function pushMessage(text, type = 'bot', htmlContent = null) {
+    const div = document.createElement('div');
+    div.className = `msg ${type}`;
+    
+    const time = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+    
+    let content = htmlContent ? htmlContent : `<div>${escapeHtml(text)}</div>`;
+    
+    div.innerHTML = `
+      ${content}
+      <span class="msg-meta">${time}</span>
+    `;
+    
+    els.msgs.appendChild(div);
+    els.msgs.scrollTop = els.msgs.scrollHeight;
+  }
+
+  function toggleMode() {
+    const isEncrypt = els.modeSelect.value === 'encrypt';
+    els.encryptFields.style.display = isEncrypt ? 'block' : 'none';
+  }
+
+  function openModal() {
+    els.modal.style.display = 'flex';
+    // Reset form
+    els.fileInput.value = '';
+    els.secretMsg.value = '';
+    els.secretKey.value = '';
+  }
+
+  function closeModal() {
+    els.modal.style.display = 'none';
+  }
+
+  function escapeHtml(text) {
+    if (!text) return '';
+    return text.replace(/&/g, "&amp;")
+               .replace(/</g, "&lt;")
+               .replace(/>/g, "&gt;")
+               .replace(/"/g, "&quot;")
+               .replace(/'/g, "&#039;");
+  }
+
+  // --- LOGIC FUNCTIONS ---
+
+  function handleTextSend() {
+    const txt = els.input.value.trim();
+    if (!txt) return;
+    
+    pushMessage(txt, 'user');
+    els.input.value = '';
+    
+    setTimeout(() => {
+      pushMessage('Silakan gunakan fitur Attach (📎) untuk memproses gambar.', 'bot');
+    }, 600);
+  }
+
+  async function handleProcess() {
+    const mode = els.modeSelect.value;
+    const file = els.fileInput.files[0];
+    const key = els.secretKey.value.trim();
+    const msg = els.secretMsg.value.trim();
+
+    // 1. Validasi
+    if (!file) return alert('Harap pilih file gambar!');
+    if (!key) return alert('Harap masukkan kunci enkripsi!');
+    
+    // Validasi Ekstensi (Sesuai request)
+    const allowedExts = ['png', 'jpg', 'jpeg', 'bmp', 'webp', 'tiff'];
+    const fileExt = file.name.split('.').pop().toLowerCase();
+    if (!allowedExts.includes(fileExt)) {
+      return alert('Format file tidak didukung. Gunakan PNG, JPG, BMP, WEBP, atau TIFF.');
+    }
+
+    if (mode === 'encrypt' && !msg) return alert('Pesan rahasia tidak boleh kosong!');
+
+    // 2. UI Updates
+    closeModal();
+    pushMessage(`Memproses ${mode.toUpperCase()} pada file: ${file.name}...`, 'user');
+    pushMessage('Sedang memproses...', 'bot');
+
+    // 3. Persiapkan Data
+    const formData = new FormData();
+    formData.append('image', file);
+    formData.append('key', key);
+    if (mode === 'encrypt') formData.append('message', msg);
+
+    try {
+      // 4. Kirim ke API (Ganti URL sesuai backend Anda)
+      // Simulasi karena tidak ada backend aktif di sini
+      /*
+      const response = await fetch(`/api/${mode}`, {
+        method: 'POST',
+        body: formData
+      });
+      const result = await response.json();
+      */
+      
+      // --- MOCK RESPONSE (Hanya Ilustrasi untuk Demo) ---
+      // Hapus blok ini jika sudah connect ke backend
+      await new Promise(r => setTimeout(r, 1500)); 
+      
+      // Hapus pesan "Sedang memproses..." terakhir
+      els.msgs.lastElementChild.remove();
+
+      if (mode === 'encrypt') {
+        // Simulasi sukses encrypt
+        const mockLink = "#"; // Nanti diisi URL dari backend
+        pushMessage("Enkripsi Berhasil! Gambar telah disisipi pesan.", 'bot', `
+          <div>Enkripsi Berhasil! Gambar telah disisipi pesan.</div>
+          <a href="${mockLink}" class="download-link" download="stego_image.png">⬇ Unduh Stego Image</a>
+        `);
+      } else {
+        // Simulasi sukses decrypt
+        // Ganti ini dengan result.decryptedMessage dari backend
+        pushMessage("Pesan berhasil ditemukan!", 'bot');
+        pushMessage("Isi Pesan: " + (msg || "Ini adalah simulasi pesan rahasia hasil dekripsi."), 'bot'); 
+      }
+      // --- END MOCK ---
+
+      /* GUNAKAN INI JIKA BACKEND SUDAH ADA:
+      if (result.status === 'success') {
+         // Handle success logic similar to above
+      } else {
+         pushMessage(`Gagal: ${result.message}`, 'bot');
+      }
+      */
+
+    } catch (error) {
+      els.msgs.lastElementChild.remove();
+      pushMessage('Terjadi kesalahan koneksi ke server.', 'bot');
+      console.error(error);
+    }
+  }
+</script>
+
+</body>
+</html>
